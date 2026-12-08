@@ -17,12 +17,11 @@ return RectorConfig::configure()
         __DIR__ . '/tests',
     ])
     ->withSets([
-        SetList::PHP_83,
+        // Rector 2.9 dropped SetList::PHP_83, which pointed at this file.
+        __DIR__ . '/vendor/rector/rector/config/set/php83.php',
         SetList::CODE_QUALITY,
         SetList::DEAD_CODE,
-        SetList::EARLY_RETURN,
         SetList::TYPE_DECLARATION,
-        SetList::INSTANCEOF,
     ])
     ->withDowngradeSets(php83: true)
     ->withPreparedSets(

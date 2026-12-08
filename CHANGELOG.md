@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [v1.7.1] - 2026-12-08
+
+### Fixed
+
+- `AuthenticatesPassportTokens` resolves Passport's `ResourceServer` when it checks a token, not in its constructor, which now takes only the `ClientRepository`. Laravel builds every route middleware again after the response to look for `terminate()`, so in an application without usable Passport keys, a request that another middleware had already answered, such as a 404 from a disabled feature, still threw `LogicException: Invalid key supplied`.
+
 ## [v1.7.0] - 2026-11-18
 
 ### Added
@@ -181,7 +187,8 @@ Initial stable release.
 
 Initial extraction of the [Northwestern Laravel Starter](https://laravel-starter.entapp.northwestern.edu/)'s framework utilities into a standalone Composer package.
 
-[Unreleased]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.1...HEAD
+[v1.7.1]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.0...v1.7.1
 [v1.7.0]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.6.1...v1.7.0
 [v1.6.1]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.6.0...v1.6.1
 [v1.6.0]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.5.2...v1.6.0
