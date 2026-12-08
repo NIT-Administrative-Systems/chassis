@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Client;
 use Laravel\Passport\Http\Middleware\CheckToken;
+use League\OAuth2\Server\ResourceServer;
 use Northwestern\SysDev\Chassis\Http\Middleware\AuthenticatesPassportTokens;
 use Northwestern\SysDev\Chassis\Tests\Fixtures\Passport\PassportUser;
 use Northwestern\SysDev\Chassis\Tests\PassportTestCase;
@@ -207,6 +208,18 @@ final class AuthenticatesPassportTokensTest extends PassportTestCase
         $this->assertSame($reason, Context::get(ApiRequestContext::FAILURE_REASON));
         $this->assertNull(Context::get(ApiRequestContext::PRINCIPAL_TYPE));
         $this->assertIsString(Context::get(ApiRequestContext::TRACE_ID));
+    }
+
+    // Laravel builds every route middleware again after the response to look
+    // for terminate(), even when another middleware answered the request.
+    public function test_it_is_built_without_a_usable_signing_key(): void
+    {
+        config(['passport.public_key' => 'not-a-key']);
+        $this->app->forgetInstance(ResourceServer::class);
+
+        $this->getJson('/api/whoami')->assertUnauthorized();
+
+        $this->assertSame('invalid-header-format', Context::get(ApiRequestContext::FAILURE_REASON));
     }
 
     public function test_a_revoked_token_is_refused(): void

@@ -64,7 +64,6 @@ abstract class AuthenticatesPassportTokens
     use ChecksAllowedIps;
 
     public function __construct(
-        protected ResourceServer $server,
         protected ClientRepository $clients,
     ) {
     }
@@ -264,11 +263,16 @@ abstract class AuthenticatesPassportTokens
 
     /**
      * Validate the bearer token: signature, expiry, and Passport's revocation check.
+     *
+     * The resource server loads Passport's public key, so it's resolved here and
+     * not in the constructor. Laravel builds each route middleware again after
+     * the response to look for terminate(), even for a request another one
+     * already answered, and a missing key would otherwise throw there.
      */
     private function validateToken(Request $request): ServerRequestInterface
     {
         try {
-            return $this->server->validateAuthenticatedRequest((new PsrHttpFactory())->createRequest($request));
+            return resolve(ResourceServer::class)->validateAuthenticatedRequest((new PsrHttpFactory())->createRequest($request));
         } catch (OAuthServerException) {
             $this->fail('token-invalid-or-expired');
         }
