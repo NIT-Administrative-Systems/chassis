@@ -5,18 +5,94 @@ declare(strict_types=1);
 namespace Northwestern\SysDev\Chassis\Tests\Feature\Console\Commands;
 
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\File;
 use Northwestern\SysDev\Chassis\Console\Commands\RebuildDatabaseCommand;
 use Northwestern\SysDev\Chassis\Tests\TestCase;
 use ReflectionMethod;
 
 class RebuildDatabaseCommandTest extends TestCase
 {
+    private string $repository;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->repository = sys_get_temp_dir() . '/chassis-rebuild-' . bin2hex(random_bytes(4));
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->repository);
+
+        parent::tearDown();
+    }
+
     public function test_refuses_to_run_in_production(): void
     {
         App::shouldReceive('isProduction')->andReturn(true);
 
         $this->artisan('db:rebuild')
             ->assertFailed();
+    }
+
+    public function test_refuses_to_run_in_a_worktree_that_shares_the_main_checkouts_database(): void
+    {
+        $this->useWorktree(mainDatabase: 'app_local', worktreeDatabase: 'app_local');
+
+        $this->artisan('db:rebuild')
+            ->expectsOutputToContain('shares the app_local database')
+            ->doesntExpectOutputToContain('Rebuilding Database')
+            ->assertFailed();
+    }
+
+    public function test_a_worktree_with_its_own_database_does_not_share_it(): void
+    {
+        $this->useWorktree(mainDatabase: 'app_local', worktreeDatabase: 'app_local_feature');
+
+        $this->assertNull($this->sharedWith());
+    }
+
+    public function test_a_worktree_whose_gitdir_is_relative_is_found(): void
+    {
+        $this->useWorktree(mainDatabase: 'app_local', worktreeDatabase: 'app_local', relativeGitDir: true);
+
+        $this->assertSame(realpath($this->repository . '/main'), $this->sharedWith());
+    }
+
+    public function test_the_main_checkout_does_not_share_its_own_database(): void
+    {
+        File::ensureDirectoryExists($this->repository . '/main/.git');
+        File::put($this->repository . '/main/.env', "DB_DATABASE=app_local\n");
+        $this->app->setBasePath($this->repository . '/main');
+        $this->useDatabase('pgsql', 'app_local');
+
+        $this->assertNull($this->sharedWith());
+    }
+
+    public function test_a_main_checkout_without_a_database_name_is_not_compared(): void
+    {
+        $this->useWorktree(mainDatabase: null, worktreeDatabase: 'laravel');
+
+        $this->assertNull($this->sharedWith());
+    }
+
+    public function test_sqlite_databases_are_not_compared(): void
+    {
+        $this->useWorktree(mainDatabase: 'database.sqlite', worktreeDatabase: 'database.sqlite', driver: 'sqlite');
+
+        $this->assertNull($this->sharedWith());
+    }
+
+    public function test_a_submodule_is_not_a_worktree(): void
+    {
+        File::ensureDirectoryExists($this->repository . '/main/.git/modules/lib');
+        File::ensureDirectoryExists($this->repository . '/main/lib');
+        File::put($this->repository . '/main/lib/.git', 'gitdir: ../.git/modules/lib');
+        $this->app->setBasePath($this->repository . '/main/lib');
+        $this->useDatabase('pgsql', 'app_local');
+
+        $this->assertNull($this->sharedWith());
     }
 
     public function test_command_is_registered_with_correct_signature(): void
@@ -95,6 +171,45 @@ class RebuildDatabaseCommandTest extends TestCase
             'Running migrations',
             'Seeding database',
         ], array_keys($steps));
+    }
+
+    /**
+     * Lays out a main checkout and a linked worktree as git does, and
+     * runs the application from the worktree with its own database.
+     */
+    private function useWorktree(?string $mainDatabase, string $worktreeDatabase, bool $relativeGitDir = false, string $driver = 'pgsql'): void
+    {
+        $main = $this->repository . '/main';
+        $worktree = $this->repository . '/main/.worktrees/feature';
+        $gitDir = $main . '/.git/worktrees/feature';
+
+        File::ensureDirectoryExists($gitDir);
+        File::ensureDirectoryExists($worktree);
+        File::put($gitDir . '/commondir', "../..\n");
+        File::put($worktree . '/.git', 'gitdir: ' . ($relativeGitDir ? '../../.git/worktrees/feature' : $gitDir) . "\n");
+        File::put($main . '/.env', $mainDatabase === null ? "APP_NAME=App\n" : "APP_NAME=App\nDB_DATABASE={$mainDatabase}\n");
+
+        $this->app->setBasePath($worktree);
+        $this->useDatabase($driver, $worktreeDatabase);
+    }
+
+    private function useDatabase(string $driver, string $database): void
+    {
+        config([
+            'database.default' => 'app',
+            'database.connections.app' => ['driver' => $driver, 'database' => $database],
+        ]);
+    }
+
+    private function sharedWith(): ?string
+    {
+        $command = new RebuildDatabaseCommand();
+        $command->setLaravel($this->app);
+
+        /** @var string|null $result */
+        $result = (new ReflectionMethod($command, 'mainCheckoutSharingDatabase'))->invoke($command);
+
+        return $result;
     }
 
     /**
