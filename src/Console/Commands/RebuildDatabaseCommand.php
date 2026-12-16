@@ -7,6 +7,7 @@ namespace Northwestern\SysDev\Chassis\Console\Commands;
 use Dotenv\Dotenv;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\App;
+use Northwestern\SysDev\Chassis\Console\Concerns\LocatesMainCheckout;
 use Northwestern\SysDev\Chassis\Console\Concerns\RunsSteps;
 use Throwable;
 
@@ -40,6 +41,7 @@ use Throwable;
  */
 class RebuildDatabaseCommand extends Command
 {
+    use LocatesMainCheckout;
     use RunsSteps;
 
     protected $signature = 'db:rebuild';
@@ -61,7 +63,7 @@ class RebuildDatabaseCommand extends Command
 
             $this->components->error("This worktree shares the {$database} database with the checkout at {$mainCheckout}.");
             $this->components->bulletList([
-                'Set DB_DATABASE in this worktree\'s .env to a database of its own, and create it.',
+                'Run `php artisan worktree:prepare` to give this worktree databases of its own.',
             ]);
 
             return self::FAILURE;
@@ -176,37 +178,6 @@ class RebuildDatabaseCommand extends Command
     }
 
     /**
-     * The repository's main checkout when the application runs from a linked
-     * worktree. There, .git is a file naming the worktree's git directory,
-     * whose commondir file leads back to the main checkout's .git.
-     */
-    protected function mainCheckoutPath(): ?string
-    {
-        $base = $this->laravel->basePath();
-        $git = $base . '/.git';
-
-        if (! is_file($git) || preg_match('/^gitdir:\s*(.+)$/m', (string) file_get_contents($git), $matches) !== 1) {
-            return null;
-        }
-
-        $gitDirectory = $this->resolvePath(trim($matches[1]), $base);
-        $commonDirectoryFile = $gitDirectory . '/commondir';
-
-        // A submodule's .git is a file too, but its git directory has no commondir.
-        if (! is_file($commonDirectoryFile)) {
-            return null;
-        }
-
-        $commonDirectory = realpath($this->resolvePath(trim((string) file_get_contents($commonDirectoryFile)), $gitDirectory));
-
-        if ($commonDirectory === false || basename($commonDirectory) !== '.git') {
-            return null;
-        }
-
-        return dirname($commonDirectory);
-    }
-
-    /**
      * Clear the scheduler's overlap locks, ignoring errors if the cache table
      * doesn't exist: with the database cache store, an empty database has
      * no lock table until the migrations that follow have created it.
@@ -230,13 +201,5 @@ class RebuildDatabaseCommand extends Command
         } catch (Throwable) {
             // Ignore - database cache table may not exist yet
         }
-    }
-
-    /**
-     * Git writes absolute paths, or relative ones with worktree.useRelativePaths.
-     */
-    private function resolvePath(string $path, string $from): string
-    {
-        return preg_match('~^([A-Za-z]:)?[/\\\\]~', $path) === 1 ? $path : $from . '/' . $path;
     }
 }

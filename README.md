@@ -16,7 +16,7 @@ Shared Laravel infrastructure for application-level framework concerns like audi
 | API infrastructure | `ProblemDetails`, `ProblemDetailsRenderer`, token and Passport auth middleware, request logging |
 | Environment controls | `EnvironmentLockdown`, `EnsureFeatureEnabled`, `RequireSecretToken` |
 | Validation | `#[ValidatesConfig]`, `ConfigValidator`, `php artisan config:validate` |
-| Database tooling | `db:rebuild`, `db:wake`, schema-aware snapshot commands |
+| Database tooling | `db:rebuild`, `db:wake`, `worktree:prepare`, schema-aware snapshot commands |
 | Interface text | `TitleCase`, `NorthwesternDateTime`, `CountInWords`, `ShiftHeadings`, `ResolveRelativeUrls` |
 | Browser testing | Accessibility checks with exclusions, browser and server error checks, Livewire settling, Filament helpers and page discovery for Pest's browser plugin |
 | Misc utilities | `@datetime`, `DateTimeFormatter`, `ValidIpOrCidrRule`, `OAuthRedirectUri`, `OAuthRedirectTarget`, `SentryExceptionHandler`, `SentryTunnelController` |
@@ -306,6 +306,7 @@ See [Database Snapshots](https://laravel-starter.entapp.northwestern.edu/feature
 | --- | --- |
 | `config:validate` | Run all discovered `#[ValidatesConfig]` validators. |
 | `db:rebuild` | Fresh migrate and seed, with cache and related cleanup. Refuses to run in production, or in a git worktree that shares the main checkout's database. |
+| `worktree:prepare` | Give a linked git worktree its own `.env`, PostgreSQL databases and Herd site. Renames every `DB_*DATABASE` key after the worktree and creates the databases. Does nothing in the main checkout. |
 | `db:seed:list` | List discovered `#[AutoSeed]` seeders. Supports dependency output, Mermaid, and JSON. |
 | `db:wake` | Retry database connection until a cold or sleeping database is available. |
 | `db:snapshot:create {name?}` | Create a schema-tagged database snapshot. |
