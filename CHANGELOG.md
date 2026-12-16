@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [v1.7.2] - 2026-12-16
+
+### Fixed
+
+- `db:rebuild` refuses to run in a linked git worktree whose database is the one the main checkout's `.env` names, and says to give the worktree a `DB_DATABASE` of its own. A worktree set up with a copy of the main checkout's `.env` would otherwise wipe the main database. It checks before any step, so an application that overrides `steps()` is protected too. SQLite databases aren't compared, as each checkout normally has its own file.
+
 ## [v1.7.1] - 2026-12-08
 
 ### Fixed
@@ -187,7 +193,8 @@ Initial stable release.
 
 Initial extraction of the [Northwestern Laravel Starter](https://laravel-starter.entapp.northwestern.edu/)'s framework utilities into a standalone Composer package.
 
-[Unreleased]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.2...HEAD
+[v1.7.2]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.1...v1.7.2
 [v1.7.1]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.0...v1.7.1
 [v1.7.0]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.6.1...v1.7.0
 [v1.6.1]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.6.0...v1.6.1

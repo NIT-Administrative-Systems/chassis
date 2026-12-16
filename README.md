@@ -305,7 +305,7 @@ See [Database Snapshots](https://laravel-starter.entapp.northwestern.edu/feature
 | Command | Purpose |
 | --- | --- |
 | `config:validate` | Run all discovered `#[ValidatesConfig]` validators. |
-| `db:rebuild` | Fresh migrate and seed, with cache and related cleanup. |
+| `db:rebuild` | Fresh migrate and seed, with cache and related cleanup. Refuses to run in production, or in a git worktree that shares the main checkout's database. |
 | `db:seed:list` | List discovered `#[AutoSeed]` seeders. Supports dependency output, Mermaid, and JSON. |
 | `db:wake` | Retry database connection until a cold or sleeping database is available. |
 | `db:snapshot:create {name?}` | Create a schema-tagged database snapshot. |
