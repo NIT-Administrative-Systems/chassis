@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Northwestern\SysDev\Chassis\Tests\Feature\Console\Commands;
 
+use Illuminate\Console\OutputStyle;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Northwestern\SysDev\Chassis\Console\Commands\RebuildDatabaseCommand;
 use Northwestern\SysDev\Chassis\Tests\TestCase;
 use ReflectionMethod;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 class RebuildDatabaseCommandTest extends TestCase
 {
@@ -112,6 +117,25 @@ class RebuildDatabaseCommandTest extends TestCase
             'Running migrations',
             'Seeding database',
         ], array_keys($steps));
+    }
+
+    public function test_cache_steps_pass_before_the_cache_tables_exist(): void
+    {
+        // An empty database: the database cache store has no tables yet,
+        // and clearing an overlapping task's lock reads its lock table.
+        config(['cache.default' => 'database']);
+        $this->app->make(Schedule::class)->command('inspire')->withoutOverlapping();
+
+        /** @var RebuildDatabaseCommand $command */
+        $command = Artisan::all()['db:rebuild'];
+        $command->setInput(new ArrayInput([]));
+        $command->setOutput(new OutputStyle(new ArrayInput([]), new BufferedOutput()));
+        $steps = $this->invokeProtectedMethod($command, 'baseSteps');
+
+        $steps['Clearing cache']();
+        $steps['Clearing schedule cache']();
+
+        $this->addToAssertionCount(1);
     }
 
     public function test_default_append_steps_is_empty(): void
