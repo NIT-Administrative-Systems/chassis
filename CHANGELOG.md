@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [v1.8.0] - 2026-12-16
+
+### Added
+
+- `worktree:prepare` gives a linked git worktree its own `.env`, databases and Herd site, so a second session or an agent can run the application alongside the main checkout without sharing its data. It copies the main checkout's `.env` (or `.env.example`) when the worktree has none. Every `DB_*DATABASE` key in that file, such as `DB_DATABASE` or a test database's key, gets the worktree's name after its value, and the command creates each database. With Herd it links the worktree as its own HTTPS site on the PHP version `herd.yml` names and sets `APP_URL`. Names come from the main checkout each time, so running it again changes nothing. A name too long for PostgreSQL, leaving room for the `_test_N` suffix parallel tests add, or for the 64 characters a certificate's host name holds, is cut short and ends in a hash. Only PostgreSQL databases are prepared, and in the main checkout the command does nothing.
+
+### Changed
+
+- In a worktree that shares the main checkout's database, `db:rebuild` says to run `php artisan worktree:prepare`.
+
 ## [v1.7.3] - 2026-12-16
 
 ### Fixed
@@ -200,7 +210,8 @@ Initial stable release.
 
 Initial extraction of the [Northwestern Laravel Starter](https://laravel-starter.entapp.northwestern.edu/)'s framework utilities into a standalone Composer package.
 
-[Unreleased]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.3...HEAD
+[Unreleased]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.8.0...HEAD
+[v1.8.0]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.3...v1.8.0
 [v1.7.3]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.2...v1.7.3
 [v1.7.2]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.1...v1.7.2
 [v1.7.1]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.0...v1.7.1

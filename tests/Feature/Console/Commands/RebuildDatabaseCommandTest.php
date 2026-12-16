@@ -47,6 +47,7 @@ class RebuildDatabaseCommandTest extends TestCase
 
         $this->artisan('db:rebuild')
             ->expectsOutputToContain('shares the app_local database')
+            ->expectsOutputToContain('php artisan worktree:prepare')
             ->doesntExpectOutputToContain('Rebuilding Database')
             ->assertFailed();
     }

@@ -6,6 +6,7 @@ namespace Northwestern\SysDev\Chassis;
 
 use Illuminate\Support\Facades\Blade;
 use Northwestern\SysDev\Chassis\Console\Commands\AutoSeedListCommand;
+use Northwestern\SysDev\Chassis\Console\Commands\PrepareWorktreeCommand;
 use Northwestern\SysDev\Chassis\Console\Commands\RebuildDatabaseCommand;
 use Northwestern\SysDev\Chassis\Console\Commands\RestoreLocalEnvironmentFilesCommand;
 use Northwestern\SysDev\Chassis\Console\Commands\ValidateConfigurationCommand;
@@ -39,6 +40,7 @@ class ChassisServiceProvider extends PackageServiceProvider
             ValidateConfigurationCommand::class,
             AutoSeedListCommand::class,
             RebuildDatabaseCommand::class,
+            PrepareWorktreeCommand::class,
             WakeDatabaseCommand::class,
             RestoreLocalEnvironmentFilesCommand::class,
         ]);
