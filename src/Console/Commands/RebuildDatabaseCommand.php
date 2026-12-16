@@ -61,8 +61,7 @@ class RebuildDatabaseCommand extends Command
 
             $this->components->error("This worktree shares the {$database} database with the checkout at {$mainCheckout}.");
             $this->components->bulletList([
-                'Set DB_DATABASE in this worktree\'s .env to a database of its own.',
-                'db:rebuild creates it if it doesn\'t exist.',
+                'Set DB_DATABASE in this worktree\'s .env to a database of its own, and create it.',
             ]);
 
             return self::FAILURE;
@@ -130,7 +129,7 @@ class RebuildDatabaseCommand extends Command
         return [
             'Clearing cache' => $this->clearCache(...),
             'Clearing queue' => fn () => $this->callSilently('queue:clear', ['--force' => true]),
-            'Clearing schedule cache' => fn () => $this->callSilently('schedule:clear-cache'),
+            'Clearing schedule cache' => $this->clearScheduleCache(...),
             'Running migrations' => fn () => $this->callSilently('migrate:fresh', ['--force' => true]),
             'Seeding database' => fn () => $this->callSilently('db:seed', ['--force' => true]),
         ];
@@ -205,6 +204,20 @@ class RebuildDatabaseCommand extends Command
         }
 
         return dirname($commonDirectory);
+    }
+
+    /**
+     * Clear the scheduler's overlap locks, ignoring errors if the cache table
+     * doesn't exist: with the database cache store, an empty database has
+     * no lock table until the migrations that follow have created it.
+     */
+    protected function clearScheduleCache(): void
+    {
+        try {
+            $this->callSilently('schedule:clear-cache');
+        } catch (Throwable) {
+            // Ignore - database cache table may not exist yet
+        }
     }
 
     /**

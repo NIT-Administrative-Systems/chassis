@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [v1.7.3] - 2026-12-16
+
+### Fixed
+
+- `db:rebuild` failed on an empty database when the application used the database cache store and scheduled a task with `withoutOverlapping()`. Clearing the schedule cache reads the lock table, which the migrations that run after it create. That step now ignores the error, as clearing the cache already did.
+- The message `db:rebuild` shows in a worktree that shares the main checkout's database no longer says the command creates the worktree's database. It says to create it.
+
 ## [v1.7.2] - 2026-12-16
 
 ### Fixed
@@ -193,7 +200,8 @@ Initial stable release.
 
 Initial extraction of the [Northwestern Laravel Starter](https://laravel-starter.entapp.northwestern.edu/)'s framework utilities into a standalone Composer package.
 
-[Unreleased]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.2...HEAD
+[Unreleased]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.3...HEAD
+[v1.7.3]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.2...v1.7.3
 [v1.7.2]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.1...v1.7.2
 [v1.7.1]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.7.0...v1.7.1
 [v1.7.0]: https://github.com/NIT-Administrative-Systems/chassis/compare/v1.6.1...v1.7.0
